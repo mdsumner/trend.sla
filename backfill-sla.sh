@@ -29,14 +29,18 @@ BUCKET=pawsey1197:aad-derived/trend-sla
 
 bash build_catalog.sh || { echo "catalog FAILED" >&2; exit 1; }
 
-## workers = allocated CPUs (~600 MB each with the cache cap)
+## workers: SLA_WORKERS (data-raw/daily.sh), else sbatch's
+## SLURM_CPUS_PER_TASK, else 32 (~600 MB each with the cache cap)
 $RUN Rscript - <<'EOF'
-library(arrow)      # FIRST, before anything loads GDAL
+library(arrow)      # with GDAL's libarrow also loaded, open_dataset (grist's
+                    # pulse check) fails in either load order: two Arrow C++
+                    # copies, R arrow 25.0.1 and the system libarrow 26
 library(grist)
 reg <- arrow::read_parquet("s2_registry.parquet")
 files <- arrow::read_parquet("slafiles.parquet")
 src <- stat_source("sla-cmems", files)
-backfill(src, reg, workers = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK", "32")))
+backfill(src, reg, workers = as.integer(Sys.getenv("SLA_WORKERS",
+                                        Sys.getenv("SLURM_CPUS_PER_TASK", "32"))))
 EOF
 
 ## --copy-links: the $MYSOFTWARE clone links its data files (manifest.json,
