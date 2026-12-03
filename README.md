@@ -39,9 +39,17 @@ When delayed-time extends, or near-real-time is reissued, the affected
 dates get a new `dsn`. grist records each date's source in its sums
 file and recomputes exactly the dates whose source changed: no manual
 deletion. A new delayed-time version (a reprocessing) changes every
-row and recomputes everything, which is correct. Note that
-`cmems_catalog_data` is a bundled snapshot: a new store version needs
-an updated cmemsarco (or `cmems_catalog()`) before it is picked up.
+row and recomputes everything, which is correct.
+
+The stores are found in the live Copernicus Marine STAC entries of the
+two products (`cmems_catalog()`), newest version of each dataset; the
+log names them (`store: ...`). cmemsarco's bundled `cmems_catalog_data`
+is not used: it is as old as the installed package. A new version is
+used from the next daily run and re-sums every date. The daily job
+(2-hour limit) does that over several runs, without a site export
+until it finishes; `sbatch backfill-sla.sh` (a whole node) does it in
+one. If the STAC cannot be read, the catalog step fails and that day's
+backfill is skipped.
 
 ## Run (Setonix)
 
