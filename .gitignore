@@ -1,5 +1,5 @@
-sums/
-mapping/
+sums
+mapping
 probe-sums/
 oracle-sums/
 s2_registry.parquet
