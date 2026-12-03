@@ -2,21 +2,28 @@
 ## build_catalog.sh -- write slafiles.parquet, one row per date:
 ## delayed-time (MY) rows, then near-real-time (NRT) rows for dates
 ## after MY ends (the interleave rule raad uses for the same product).
-## Stores are found through cmemsarco; both time axes are read from the
+## Stores are found through cmemsarco's cmems_catalog(), which reads the
+## live Copernicus Marine STAC entries of the two products, so a new store
+## version is used from the next run; both time axes are read from the
 ## stores themselves. Light: login node is fine. Needs RUN exported.
 set -eu
 RUN=${RUN:?export RUN as the singularity exec line}
 
 $RUN Rscript - <<'EOF'
 library(dplyr); library(cmemsarco)
-sl <- cmems_catalog_data |> cmems_arco_only() |>
-  filter(grepl("SEALEVEL_GLO_PHY_L4", product_id))
+## the live STAC entries, not cmems_catalog_data: that is a snapshot as old
+## as the installed cmemsarco, so it lags a new version and outlives a
+## retired one
+sl <- cmems_catalog(c("SEALEVEL_GLO_PHY_L4_MY_008_047",
+                      "SEALEVEL_GLO_PHY_L4_NRT_008_046"), progress = FALSE) |>
+  cmems_arco_only()
 pick <- function(pat) {
   x <- sl |> filter(grepl(pat, dataset_id)) |> cmems_latest()
   if (nrow(x) != 1) {
     print(as.data.frame(x[c("product_id", "dataset_id")]))
     stop("pick: ", pat)
   }
+  cat("store:", x$dataset_version_id, "\n")
   sub('^ZARR:"/vsicurl/(.*)"$', "\\1", x$timeChunked_gdal)
 }
 urls <- c(my  = pick("ssh_my_allsat-l4-duacs-0.125deg_P1D$"),
