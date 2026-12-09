@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-08T22:19:37Z",
+  "generated": "2026-12-09T22:19:50Z",
   "sources": {
     "sla-cmems": {
       "first": "1993-01-01",
-      "last": "2026-12-08",
-      "n": 12395,
+      "last": "2026-12-09",
+      "n": 12396,
       "gaps": [],
-      "provisional_days": 207
+      "provisional_days": 208
     }
   }
 }
